@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<style>
+body {
+  width:500px;
+  height: 500px;
+  background-image: paint(worklet);
+  --image: url("https://pbs.twimg.com/profile_banners/2019285414230781956/1779080324/1500x500");
+}
+</style>
+<body>
+<script>
+{
+  CSS.registerProperty({
+    name: "--image",
+    inherits: false,
+    syntax: '<image>',
+    initialValue: 'url("https://pbs.twimg.com/profile_banners/2019285414230781956/1779080324/1500x500")'
+  });
+  let code = `
+    class TextMaskPainter {
+      static get inputProperties() { 
+        return ['--image']; 
+      }
+      paint(ctx, geom, properties) {
+        ctx.clearRect(0, 0, geom.width, geom.height);
+        const textImage = properties.get('--image');
+        // 画像が正常に取得できており、かつ読み込み（state）が完了しているかチェック
+        if (textImage && textImage.state === 'loaded') {
+          // ctx.drawImage の代わりに、fillStyle に指定して塗りつぶす
+          ctx.fillStyle = ctx.createPattern(textImage, 'no-repeat');
+          
+          // 必要に応じて位置やサイズを調整したい場合は transform を使う
+          ctx.fillRect(0, 0, 100, 100); 
+        } else {
+          // 画像がまだ読み込み中の場合のフォールバック処理（必要なら）
+          // ctx.fillStyle = 'rgba(0,0,0,0.1)';
+          // ctx.fillRect(0, 0, geom.width, geom.height);
+        }
+      }
+    }
+    registerPaint('worklet', TextMaskPainter);
+  `;
+
+
+  const blob = new Blob([code], { type: 'text/javascript' });
+  const workletUrl = URL.createObjectURL(blob);
+  CSS.paintWorklet.addModule(workletUrl);
+}
+</script>
+</body>
